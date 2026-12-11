@@ -1,0 +1,22 @@
+name: Mint OIDC Token
+on: workflow_dispatch
+jobs:
+  mint:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Request OIDC token
+        id: token
+        run: |
+          RESPONSE=$(curl -s -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=9d1c250a-e61b-44d9-88ed-5944d1962f5e")
+          echo "$RESPONSE" | jq -r '.value' > oidc_token.txt
+          echo "Token obtained: $(head -c 60 oidc_token.txt)..."
+      - name: Upload token
+        uses: actions/upload-artifact@v4
+        with:
+          name: oidc-token
+          path: oidc_token.txt
+          retention-days: 1
