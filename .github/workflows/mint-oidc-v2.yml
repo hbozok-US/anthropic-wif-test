@@ -1,0 +1,32 @@
+name: Mint OIDC Token v2
+on: workflow_dispatch
+jobs:
+  mint:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Request OIDC token with Anthropic audience
+        run: |
+          # Use the actual Anthropic audience
+          curl -s -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" \
+            -o oidc_token_anthropic.txt
+          echo "Token with Anthropic audience:"
+          cat oidc_token_anthropic.txt | jq -r '.value' | head -c 100
+          echo ""
+          
+          # Also try with client_id as audience
+          curl -s -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=9d1c250a-e61b-44d9-88ed-5944d1962f5e" \
+            -o oidc_token_client.txt
+          echo "Token with client_id audience:"
+          cat oidc_token_client.txt | jq -r '.value' | head -c 100
+          echo ""
+      - name: Upload tokens
+        uses: actions/upload-artifact@v4
+        with:
+          name: oidc-tokens
+          path: oidc_token_*.txt
+          retention-days: 1
